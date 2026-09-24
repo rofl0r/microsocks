@@ -291,7 +291,11 @@ static void copyloop(int fd1, int fd2) {
 		if(n <= 0) return;
 		while(sent < n) {
 			ssize_t m = write(outfd, buf+sent, n-sent);
-			if(m < 0) return;
+			if(m < 0) {
+				if(errno == EINTR)
+					continue;
+				return;
+			}
 			sent += m;
 		}
 	}
