@@ -281,6 +281,11 @@ static void copyloop(int fd1, int fd2) {
 				else perror("poll");
 				return;
 		}
+		/* poll() reports POLLERR, POLLHUP, and POLLNVAL even when
+		   they were not requested. drain any readable side first: a
+		   TCP FIN can arrive together with buffered data. */
+		if(!(fds[0].revents & POLLIN) && !(fds[1].revents & POLLIN))
+			return;
 		int infd = (fds[0].revents & POLLIN) ? fd1 : fd2;
 		int outfd = infd == fd2 ? fd1 : fd2;
 		/* since the biggest stack consumer in the entire code is
