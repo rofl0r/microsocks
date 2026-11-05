@@ -411,6 +411,7 @@ static int usage(void) {
 		"   this is handy for programs like firefox that don't support\n"
 		"   user/pass auth. for it to work you'd basically make one connection\n"
 		"   with another program that supports it, and then you can use firefox too.\n"
+		"-0 zeroes all command line args to make them invisible in top.\n"
 	);
 	return 1;
 }
@@ -426,7 +427,8 @@ int main(int argc, char** argv) {
 	const char *listenip = "0.0.0.0";
 	char *p, *q;
 	unsigned port = 1080;
-	while((ch = getopt(argc, argv, ":1qb:t:i:p:u:P:w:")) != -1) {
+	int silent_argv = 0;
+	while((ch = getopt(argc, argv, ":01qb:t:i:p:u:P:w:")) != -1) {
 		switch(ch) {
 			case 'w': /* fall-through */
 			case '1':
@@ -446,6 +448,9 @@ int main(int argc, char** argv) {
 					else break;
 				}
 				break;
+			case '0':
+				silent_argv = 1;
+				break;
 			case 'q':
 				quiet = 1;
 				break;
@@ -464,7 +469,7 @@ int main(int argc, char** argv) {
 				zero_arg(optarg);
 				break;
 			case 'i':
-				listenip = optarg;
+				listenip = strdup(optarg);
 				break;
 			case 'p':
 				port = atoi(optarg);
@@ -474,6 +479,20 @@ int main(int argc, char** argv) {
 				/* fall through */
 			case '?':
 				return usage();
+		}
+	}
+	if(silent_argv) {
+		int j;
+		for(j=1;j<argc;j++) {
+			size_t n = strlen(argv[j]);
+			memset(argv[j], 0, n);
+		}
+		if(argv[0][0] == '.' && argv[0][1] == '/') {
+			size_t n = strlen(argv[0]) - 2;
+			size_t k;
+			for(k=0;k<n;k++) argv[0][k] = argv[0][k+2];
+			argv[0][n] = 0;
+			argv[0][n+1] = 0;
 		}
 	}
 	if((auth_user && !auth_pass) || (!auth_user && auth_pass)) {

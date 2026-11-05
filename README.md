@@ -72,6 +72,7 @@ by default listenip is 0.0.0.0 and port 1080.
    this is handy for programs like firefox that don't support
    user/pass auth. for it to work you'd basically make one connection
    with another program that supports it, and then you can use firefox too.
+-0 zeroes all command line args to make them invisible in top.
 ```
 
 for example, authenticate once using curl:
