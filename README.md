@@ -59,6 +59,9 @@ all arguments are optional.
 by default listenip is 0.0.0.0 and port 1080.
 
 -q disables logging.
+-i specifies which ip the server is bound to.
+   if listenip is ":fd", then port is used as is as a file descriptor number
+   assumed to be a blocking listening stream socket.
 -b specifies which ip outgoing connections are bound to
 -t timeout is specified in seconds, default 0.
    if timeout is set to 0, block until the OS signals activity.

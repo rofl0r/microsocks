@@ -53,6 +53,10 @@ Specifies IP address outgoing connections are bound to.
 Specifies local address to listen connections on. Host name or IP address can be
 supplied. Default to
 .Cm 0.0.0.0 .
+If set to
+.Cm :fd
+then the port number is used as is as a file descriptor number assumed to be
+a blocking listening stream socket.
 .It Fl P
 Specifies authorization password. This option requires
 .Fl u
