@@ -38,6 +38,11 @@ int server_waitclient(struct server *server, struct client* client) {
 }
 
 int server_setup(struct server *server, const char* listenip, unsigned short port) {
+	/* Pre-existing socket: reuse -i :ft to flag it and -p to give the fd */
+	if (!strcmp(listenip, ":fd")) {
+		server->fd = port;
+		return 0;
+	}
 	/* Unix socket path: reuse -i for the pathname. A leading
 	   '/' means unix, otherwise inet_ntop-style parsing via
 	   getaddrinfo handles it as before. */

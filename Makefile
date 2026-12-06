@@ -12,7 +12,9 @@ LIBS = -lpthread
 
 CFLAGS += -Wall -std=c99
 
-INSTALL = ./install.sh
+srcdir = $(dir $(MAKEFILE_LIST))
+
+INSTALL = $(srcdir)install.sh
 
 -include config.mak
 
@@ -25,7 +27,7 @@ clean:
 	rm -f $(PROG)
 	rm -f $(OBJS)
 
-%.o: %.c
+%.o: $(srcdir)%.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $(PIC) -c -o $@ $<
 
 $(PROG): $(OBJS)
