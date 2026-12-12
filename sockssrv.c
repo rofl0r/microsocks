@@ -196,8 +196,12 @@ static int connect_socks_target(unsigned char *buf, size_t n, struct client *cli
 	if(CONFIG_LOG) {
 		char clientname[256];
 		af = SOCKADDR_UNION_AF(&client->addr);
-		void *ipdata = SOCKADDR_UNION_ADDRESS(&client->addr);
-		inet_ntop(af, ipdata, clientname, sizeof clientname);
+		if(af == AF_UNIX) {
+			memcpy(clientname, "unix", sizeof("unix"));
+		} else {
+			void *ipdata = SOCKADDR_UNION_ADDRESS(&client->addr);
+			inet_ntop(af, ipdata, clientname, sizeof clientname);
+		}
 		dolog("client[%d] %s: connected to %s:%d\n", client->fd, clientname, namebuf, port);
 	}
 	return fd;
