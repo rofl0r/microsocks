@@ -503,6 +503,10 @@ int main(int argc, char** argv) {
 		dprintf(2, "error: -1/-w options must be used together with user/pass\n");
 		return 1;
 	}
+	if(listenip[0] == '/' && auth_ips) {
+		dprintf(2, "error: -1/-w cannot be used on unix socket listeners\n");
+		return 1;
+	}
 	signal(SIGPIPE, SIG_IGN);
 	struct server s;
 	sblist *threads = sblist_new(sizeof (struct thread*), 8);
