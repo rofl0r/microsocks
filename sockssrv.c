@@ -55,10 +55,10 @@
 #define THREAD_STACK_SIZE 64*1024
 #endif
 
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(__FreeBSD__)
 #undef THREAD_STACK_SIZE
 #define THREAD_STACK_SIZE 64*1024
-#elif defined(__GLIBC__) || defined(__FreeBSD__) || defined(__sun__)
+#elif defined(__GLIBC__) || defined(__sun__)
 #undef THREAD_STACK_SIZE
 #define THREAD_STACK_SIZE 32*1024
 #elif defined(__OpenBSD__) && defined(__clang__)
@@ -303,6 +303,11 @@ static void copyloop(int fd1, int fd2) {
 				else perror("poll");
 				return;
 		}
+		/* poll() reports POLLERR, POLLHUP, and POLLNVAL even when
+		   they were not requested. drain any readable side first: a
+		   TCP FIN can arrive together with buffered data. */
+		if(!(fds[0].revents & POLLIN) && !(fds[1].revents & POLLIN))
+			return;
 		int infd = (fds[0].revents & POLLIN) ? fd1 : fd2;
 		int outfd = infd == fd2 ? fd1 : fd2;
 		/* since the biggest stack consumer in the entire code is
@@ -313,7 +318,11 @@ static void copyloop(int fd1, int fd2) {
 		if(n <= 0) return;
 		while(sent < n) {
 			ssize_t m = write(outfd, buf+sent, n-sent);
-			if(m < 0) return;
+			if(m < 0) {
+				if(errno == EINTR)
+					continue;
+				return;
+			}
 			sent += m;
 		}
 	}
@@ -407,14 +416,16 @@ static int usage(void) {
 		"------------------------\n"
 		"usage: microsocks -1 -q -t timeout -i listenip -p port -u user -P pass -b bindaddr -w ips\n"
 		"all arguments are optional.\n"
-		"by default listenip is 0.0.0.0 and port 1080.\n\n"
+		"by default listenip is 0.0.0.0 and port 1080.\n"
+		"listenip starting with / creates a unix socket listener instead\n"
+		"(port is then ignored). e.g. -i /tmp/microsocks.sock\n\n"
 		"-q disables logging.\n"
 		"-b specifies which ip outgoing connections are bound to\n"
 		"-t timeout is specified in seconds, default 0.\n"
 		"   if timeout is set to 0, block until the OS signals activity.\n"
 		"-w allows to specify a comma-separated whitelist of ip addresses,\n"
 		"   that may use the proxy without user/pass authentication.\n"
-		"   e.g. -w 127.0.0.1,192.168.1.1.1,::1 or just -w 10.0.0.1\n"
+		"   e.g. -w 127.0.0.1,192.168.1.1,::1 or just -w 10.0.0.1\n"
 		"   to allow access ONLY to those ips, choose impossible to guess user/pw combo.\n"
 		"-1 activates auth_once mode: once a specific ip address\n"
 		"   authed successfully with user/pass, it is added to a whitelist\n"
@@ -422,6 +433,7 @@ static int usage(void) {
 		"   this is handy for programs like firefox that don't support\n"
 		"   user/pass auth. for it to work you'd basically make one connection\n"
 		"   with another program that supports it, and then you can use firefox too.\n"
+		"-0 zeroes all command line args to make them invisible in top.\n"
 	);
 	return 1;
 }
@@ -437,7 +449,8 @@ int main(int argc, char** argv) {
 	const char *listenip = "0.0.0.0";
 	char *p, *q;
 	unsigned port = 1080;
-	while((ch = getopt(argc, argv, ":1qb:t:i:p:u:P:w:")) != -1) {
+	int silent_argv = 0;
+	while((ch = getopt(argc, argv, ":01qb:t:i:p:u:P:w:")) != -1) {
 		switch(ch) {
 			case 'w': /* fall-through */
 			case '1':
@@ -457,6 +470,9 @@ int main(int argc, char** argv) {
 					else break;
 				}
 				break;
+			case '0':
+				silent_argv = 1;
+				break;
 			case 'q':
 				quiet = 1;
 				break;
@@ -475,7 +491,7 @@ int main(int argc, char** argv) {
 				zero_arg(optarg);
 				break;
 			case 'i':
-				listenip = optarg;
+				listenip = strdup(optarg);
 				break;
 			case 'p':
 				port = atoi(optarg);
@@ -485,6 +501,20 @@ int main(int argc, char** argv) {
 				/* fall through */
 			case '?':
 				return usage();
+		}
+	}
+	if(silent_argv) {
+		int j;
+		for(j=1;j<argc;j++) {
+			size_t n = strlen(argv[j]);
+			memset(argv[j], 0, n);
+		}
+		if(argv[0][0] == '.' && argv[0][1] == '/') {
+			size_t n = strlen(argv[0]) - 2;
+			size_t k;
+			for(k=0;k<n;k++) argv[0][k] = argv[0][k+2];
+			argv[0][n] = 0;
+			argv[0][n+1] = 0;
 		}
 	}
 	if((auth_user && !auth_pass) || (!auth_user && auth_pass)) {

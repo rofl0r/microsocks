@@ -1,4 +1,5 @@
 #include "server.h"
+#include <sys/un.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -37,6 +38,23 @@ int server_waitclient(struct server *server, struct client* client) {
 }
 
 int server_setup(struct server *server, const char* listenip, unsigned short port) {
+	/* Unix socket path: reuse -i for the pathname. A leading
+	   '/' means unix, otherwise inet_ntop-style parsing via
+	   getaddrinfo handles it as before. */
+	if(listenip[0] == '/') {
+		int listenfd = socket(AF_UNIX, SOCK_STREAM, 0);
+		if(listenfd < 0) return -2;
+		struct sockaddr_un addr;
+		memset(&addr, 0, sizeof addr);
+		addr.sun_family = AF_UNIX;
+		if(strlen(listenip) >= sizeof addr.sun_path) { close(listenfd); return -2; }
+		strcpy(addr.sun_path, listenip);
+		unlink(listenip);
+		if(bind(listenfd, (struct sockaddr*) &addr, sizeof addr) < 0) { close(listenfd); return -2; }
+		if(listen(listenfd, SOMAXCONN) < 0) { close(listenfd); return -3; }
+		server->fd = listenfd;
+		return 0;
+	}
 	struct addrinfo *ainfo = 0;
 	if(resolve(listenip, port, &ainfo)) return -1;
 	struct addrinfo* p;

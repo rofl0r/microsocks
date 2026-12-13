@@ -38,6 +38,17 @@ like 10 KB static linked when only ipv4 support is enabled.
 still, if optimized for size, *this* program when static linked against musl
 libc is not even 50 KB. that's easily usable even on the cheapest routers.
 
+compilation/installation
+------------------------
+
+    make && sudo make install
+
+if you want to override variables used in the Makefile, such as CC, CFLAGS, LDFLAGS,
+prefix: do so in config.mak:
+
+    printf 'CC=i686-musl-linux-gcc\nprefix=/usr\n' > config.mak
+    make
+
 command line options
 --------------------
 
@@ -53,7 +64,7 @@ by default listenip is 0.0.0.0 and port 1080.
    if timeout is set to 0, block until the OS signals activity.
 -w allows to specify a comma-separated whitelist of ip addresses,
    that may use the proxy without user/pass authentication.
-   e.g. -w 127.0.0.1,192.168.1.1.1,::1 or just -w 10.0.0.1
+   e.g. -w 127.0.0.1,192.168.1.1,::1 or just -w 10.0.0.1
    to allow access ONLY to those ips, choose impossible to guess user/pw combo.
 -1 activates auth_once mode: once a specific ip address
    authed successfully with user/pass, it is added to a whitelist
@@ -61,6 +72,7 @@ by default listenip is 0.0.0.0 and port 1080.
    this is handy for programs like firefox that don't support
    user/pass auth. for it to work you'd basically make one connection
    with another program that supports it, and then you can use firefox too.
+-0 zeroes all command line args to make them invisible in top.
 ```
 
 for example, authenticate once using curl:

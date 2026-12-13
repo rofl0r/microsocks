@@ -1,3 +1,8 @@
 *.o
 *.out
-
+microsocks
+config.mak
+*.patch
+*.diff
+*.xz
+rfc*.txt
