@@ -297,7 +297,16 @@ static void copyloop(int fd1, int fd2) {
 		   available stacksize to improve throughput. */
 		char buf[MIN(16*1024, THREAD_STACK_SIZE/2)];
 		ssize_t sent = 0, n = read(infd, buf, sizeof buf);
-		if(n <= 0) return;
+		if(n < 0) return;
+		if(n == 0) {
+			/* infd is done sending, but may still want to receive:
+			   forward the FIN and keep relaying the other direction.
+			   with no events requested, poll() still reports errors. */
+			if(shutdown(outfd, SHUT_WR)) return;
+			fds[infd == fd2].events = 0;
+			if(!fds[0].events && !fds[1].events) return;
+			continue;
+		}
 		while(sent < n) {
 			ssize_t m = write(outfd, buf+sent, n-sent);
 			if(m < 0) {
